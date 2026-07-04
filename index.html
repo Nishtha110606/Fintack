@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack Pro — Enterprise Finance Tracker</title>
+    <meta name="description" content="Manage your personal and enterprise finances in real-time with FinTrack Pro.">
+    
+    <script src="auth.js"></script>
+    <script>
+        // true = this is a protected page
+        checkAuth(true);
+    </script>
+
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div class="logo-text">
+                    <h2>FinTrack Pro</h2>
+                    <p>Enterprise Finance</p>
+                </div>
+            </div>
+
+            <div class="nav-section-label font-semibold">Workspace</div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-target="dashboard-view">
+                    <i class="fa-solid fa-border-all"></i>
+                    Dashboard
+                </a>
+                <a href="#" class="nav-item" data-target="settings-view">
+                    <i class="fa-solid fa-gear"></i>
+                    Settings
+                </a>
+            </nav>
+
+            <button class="add-btn" id="openAddModalBtn">
+                <i class="fa-solid fa-plus"></i> Add Transaction
+            </button>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="main-content">
+            <!-- Top Header Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <div class="topbar-greeting">
+                        Welcome back, <strong id="topbarName">----</strong>
+                    </div>
+                </div>
+                <div class="user-chip">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <span class="user-name" id="userChipName">User</span>
+                </div>
+                <button id="logoutBtn" class="logout-btn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </button>
+            </header>
+
+            <!-- Views Container -->
+            <div class="views-container">
+                
+                <!-- 1. DASHBOARD VIEW -->
+                <div id="dashboard-view" class="view-section active">
+                    <div class="page-header">
+                        <div>
+                            <h1>Financial Overview</h1>
+                            <p>Real-time asset tracking and analytics</p>
+                        </div>
+                    </div>
+
+                    <!-- Overview Cards -->
+                    <div class="overview-cards">
+                        <div class="stat-card card-balance">
+                            <div class="stat-icon blue"><i class="fa-solid fa-building-columns"></i></div>
+                            <p class="stat-label">Current Balance</p>
+                            <h3 id="displayBalance" class="stat-value">$0.00</h3>
+                        </div>
+                        <div class="stat-card card-income">
+                            <div class="stat-icon green"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                            <p class="stat-label">Total Income</p>
+                            <h3 id="displayIncome" class="stat-value income">$0.00</h3>
+                        </div>
+                        <div class="stat-card card-expense">
+                            <div class="stat-icon red"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                            <p class="stat-label">Total Expense</p>
+                            <h3 id="displayExpense" class="stat-value expense">$0.00</h3>
+                        </div>
+                        <div class="stat-card card-count">
+                            <div class="stat-icon purple"><i class="fa-solid fa-piggy-bank"></i></div>
+                            <p class="stat-label">Transactions</p>
+                            <h3 id="displayCount" class="stat-value">0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Grid Content -->
+                    <div class="dashboard-grid">
+                        <div class="main-column">
+                            <!-- Chart Card -->
+                            <div class="card chart-card" style="margin-bottom: 20px;">
+                                <div class="card-header">
+                                    <h3>Cash Flow Analysis</h3>
+                                </div>
+                                <div class="chart-area">
+                                    <canvas id="cashFlowChart"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Transactions Table Card -->
+                            <div class="card table-card">
+                                <div class="card-header">
+                                    <h3>All Transactions</h3>
+                                </div>
+                                
+                                <div class="table-filters">
+                                    <div class="search-bar">
+                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                        <input type="text" id="searchInput" placeholder="Search description or category...">
+                                    </div>
+                                    <select id="typeFilter" class="filter-select">
+                                        <option value="all">All Types</option>
+                                        <option value="income">Income Only</option>
+                                        <option value="expense">Expense Only</option>
+                                    </select>
+                                </div>
+
+                                <div class="table-wrapper">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>DATE</th>
+                                                <th>DESCRIPTION</th>
+                                                <th>CATEGORY</th>
+                                                <th>AMOUNT</th>
+                                                <th>ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="transactionTableBody">
+                                            <!-- Rendered dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Side Column (Preferences) -->
+                        <div class="side-column">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3>Preferences</h3>
+                                </div>
+                                
+                                <div class="pref-item">
+                                    <div class="pref-label">
+                                        <h4>Dark Mode</h4>
+                                        <p>Toggle dark color palette</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="darkModeToggle">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <button id="resetDataBtn" class="btn-danger-outline">
+                                    <i class="fa-solid fa-trash"></i> Reset All Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. SETTINGS VIEW -->
+                <div id="settings-view" class="view-section">
+                    <div class="page-header">
+                        <div>
+                            <h1>Settings</h1>
+                            <p>Manage your account profile and default app settings.</p>
+                        </div>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Profile Details</h3>
+                            </div>
+                            <form id="settingsForm" style="margin-top: 10px;">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="settingName">Full Name</label>
+                                        <input type="text" id="settingName" required placeholder="Your full name">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="settingCurrency">Primary Currency</label>
+                                        <select id="settingCurrency" required>
+                                            <option value="$">USD ($)</option>
+                                            <option value="€">EUR (€)</option>
+                                            <option value="£">GBP (£)</option>
+                                            <option value="₹">INR (₹)</option>
+                                            <option value="¥">JPY (¥)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-primary">Save Changes</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Transaction Dialog Modal Overlay -->
+    <div id="transactionModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add Transaction</h3>
+                <button type="button" class="modal-close close-modal">&times;</button>
+            </div>
+            
+            <form id="transactionForm" class="modal-form">
+                <input type="hidden" id="txId">
+                
+                <div class="form-group">
+                    <label>Transaction Type</label>
+                    <div class="type-tabs">
+                        <button type="button" class="type-tab active" data-type="expense">
+                            <i class="fa-solid fa-arrow-trend-down"></i> Expense
+                        </button>
+                        <button type="button" class="type-tab" data-type="income">
+                            <i class="fa-solid fa-arrow-trend-up"></i> Income
+                        </button>
+                    </div>
+                    <!-- Hidden select for form value compatibility -->
+                    <select id="txType" style="display: none;" required>
+                        <option value="expense" selected>Expense</option>
+                        <option value="income">Income</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="txDescription">Description</label>
+                    <input type="text" id="txDescription" placeholder="e.g. Amazon, Salary, Coffee" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="txAmount">Amount</label>
+                        <input type="number" id="txAmount" step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="txDate">Date</label>
+                        <input type="date" id="txDate" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="txCategory">Category</label>
+                    <select id="txCategory" required>
+                        <option value="" disabled selected>Select a category</option>
+                        <option value="Food & Dining">Food & Dining</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Recharge & Bills">Recharge & Bills</option>
+                        <option value="Petrol & Auto">Petrol & Auto</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Salary">Salary</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-save mt-2">Save Transaction</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Premium Toast notification system -->
+    <div id="toast" class="toast">
+        <div class="toast-icon" id="toastIcon">
+            <i class="fa-solid fa-circle-info"></i>
+        </div>
+        <div class="toast-body">
+            <h4 id="toastTitle">Notification</h4>
+            <p id="toastText">Action has been executed.</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
